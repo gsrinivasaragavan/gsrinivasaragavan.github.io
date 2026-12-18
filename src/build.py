@@ -212,7 +212,7 @@ index_body = f"""
 <p class="subtitle">CIERA Postdoctoral Fellow &middot; Northwestern University</p>
 {links_row}
 <p class="lead">Welcome! My name is Gokul Srinivasaragavan, a CIERA Postdoctoral Fellow at Northwestern University. I study <b>engine-driven stellar explosions</b>: the rare deaths of massive stars in which the collapsing core forms a black hole or neutron star "central engine" that launches outflows ranging from sub-relativistic speeds to nearly the speed of light. These events include long gamma-ray bursts and their supernovae, X-ray flashes, broad-lined Type Ic supernovae, orphan afterglows, and luminous fast blue optical transients.</p>
-<p>As a CIERA Fellow, I study new X-ray flash supernovae discovered by the Einstein Probe and SVOM, and I am preparing to find fast optical transients with LS4 and Rubin's LSST. I lead observing programs across the electromagnetic spectrum on ground- and space-based telescopes. <a href="research.html">More about my research &rarr;</a></p>
+<p>My research centers on one question: <b>how do the properties of the central engine, the core-collapse process, and the surrounding environment together shape the outcome of a massive stellar explosion?</b> As a CIERA Fellow, I am capitalizing on a new generation of time-domain facilities, from the Einstein Probe and SVOM at high energies to LS4 and Rubin's LSST in the optical, to answer it. I lead observing programs on ground- and space-based telescopes across the electromagnetic spectrum. <a href="research.html">More about my research &rarr;</a></p>
 <p>I received my Ph.D. in Astronomy from the University of Maryland in 2026, advised by <a href="https://asd.gsfc.nasa.gov/Brad.Cenko/Brad_Cenkos_NASA_HomePage/Home.html">Dr. Brad Cenko</a> at NASA Goddard, and my B.S. in Astrophysics from Caltech in 2021, where I worked with <a href="https://sites.astro.caltech.edu/~mansi/">Prof. Mansi Kasliwal</a> (<a href="files/Senior_Thesis.pdf">senior thesis</a>). In 2025 I received the Price Prize from Ohio State's Center for Cosmology and AstroParticle Physics.</p>
 <p>Away from research, you will probably find me on a basketball court. I <a href="https://gocaltech.com/news/2020/11/17/11_17_2020_717.aspx">played at Caltech</a> and returned as an assistant coach for the men's team during the 2025&ndash;26 season.</p>
 <div class="clear"></div>
@@ -247,45 +247,33 @@ research_body = f"""
 <figure><img class="figure" src="images/research/schematic.png" alt="Schematic of successful and unsuccessful long gamma-ray bursts">
 <figcaption><b>Left:</b> In a successful LGRB, a relativistic jet escapes the star, producing gamma-rays and a broadband afterglow. On-axis observers see an LGRB, while off-axis observers may see an orphan afterglow. <b>Right:</b> If the jet is choked, interacts with dense circumstellar material, or is baryon-loaded and only mildly relativistic, the gamma-rays are suppressed or shifted to softer X-rays, and the explosion may appear as an X-ray flash or an orphan afterglow. In most cases, both pathways are accompanied by a broad-lined Type Ic supernova.</figcaption></figure>
 
-<h2>Current research at CIERA</h2>
-<p>At Northwestern, I focus on explosions whose relativistic outflows are weak or missed by gamma-ray surveys, connecting the central engine and its outflows to the accompanying supernova and circumstellar environment.</p>
-
-<h3>New X-ray flash supernovae</h3>
-<p>The Einstein Probe and SVOM are finding X-ray flashes (XRFs), explosions whose prompt emission peaks at soft X-ray energies, in unprecedented numbers. I study the supernovae of newly discovered XRFs with coordinated multi-wavelength observations to learn how central engines, outflows, and circumstellar material shape them, and to test whether the decoupling between jets and supernovae that I found in gamma-ray bursts extends to softer, weaker explosions.</p>
-
-<h3>Fast optical transients with LS4 and LSST</h3>
-<p>Wide-field optical surveys can find engine-driven explosions without any high-energy trigger. I am preparing to discover orphan afterglows and luminous fast blue optical transients (LFBOTs) by combining the high cadence of LS4 with the depth of Rubin's LSST.</p>
-<figure><img class="figure" src="images/research/fig4.png" alt="Simulated off-axis afterglow light curve with ZTF and LSST">
-<figcaption>Simulated optical light curve of an orphan afterglow viewed off-axis (about 13&deg;) and its supernova at z = 0.34. Combining a high-cadence survey with LSST's depth enables discoveries that either survey alone could miss.</figcaption></figure>
-
-<h2>Graduate research highlights</h2>
-<p class="muted small">University of Maryland and NASA Goddard Space Flight Center, 2021&ndash;2026, with Brad Cenko</p>
-
 <div class="theme">
-<h3>Do the most energetic jets make the most energetic supernovae?</h3>
-<p>I coordinated optical observations of two extremely energetic LGRB supernovae. GRB 221009A, the brightest gamma-ray burst ever detected, had a surprisingly faint supernova, and GRB 230812B's supernova was entirely ordinary. A statistical analysis of the LGRB-supernova population found no correlation between the energy of the burst and the brightness of its supernova. This suggests that <b>the mechanisms powering the relativistic jet and the bulk of the stellar explosion are at least partly decoupled.</b></p>
+<h2>Long gamma-ray bursts and their supernovae</h2>
+<p>Do the most energetic jets make the most energetic supernovae? I coordinated optical observations of two extremely energetic long gamma-ray bursts. GRB 221009A, the brightest burst ever detected, had a surprisingly faint supernova, and GRB 230812B's supernova was entirely ordinary. A statistical analysis of the population found no correlation between the energy of the burst and the brightness of its supernova. This suggests that <b>the mechanisms powering the relativistic jet and the bulk of the stellar explosion are at least partly decoupled.</b></p>
 <figure class="fig-narrow"><img class="figure" src="images/research/lgrb_nickel.png" alt="Nickel mass of GRB supernovae versus gamma-ray energy">
-<figcaption>Nickel mass, which powers supernova luminosity, versus the gamma-ray energy of the associated LGRB. The most energetic bursts do not have the most luminous supernovae. My events are shown in maroon.</figcaption></figure>
+<figcaption>Nickel mass, which powers supernova luminosity, versus the gamma-ray energy of the associated burst. The most energetic bursts do not have the most luminous supernovae. My events are shown in maroon.</figcaption></figure>
 <p class="keypapers">Papers: <a href="https://arxiv.org/abs/2303.12849">GRB 221009A</a> &middot; <a href="https://arxiv.org/abs/2310.14397">GRB 230812B/SN 2023pel</a></p>
 </div>
 
 <div class="theme">
-<h3>Why do only some supernovae launch jets?</h3>
-<p>Every LGRB supernova is a broad-lined Type Ic supernova (SN Ic-BL), yet SNe Ic-BL are 3 to 6 orders of magnitude more common than LGRBs. I led the largest systematic optical study of SNe Ic-BL to date: 36 events from ZTF, including a subset with radio observations. Events with and without radio emission were indistinguishable in their optical properties, showing that <b>optical observations of the ejecta alone cannot reveal whether a relativistic outflow is present.</b></p>
+<h2>Broad-lined Type Ic supernovae</h2>
+<p>Every gamma-ray burst supernova is a broad-lined Type Ic supernova (SN Ic-BL), yet SNe Ic-BL are 3 to 6 orders of magnitude more common than gamma-ray bursts. What makes only some of them launch relativistic jets? I led the largest systematic optical study of SNe Ic-BL to date: 36 events from the Zwicky Transient Facility, including a subset with radio observations. Events with and without radio emission were indistinguishable in their optical properties, showing that <b>optical observations of the ejecta alone cannot reveal whether a relativistic outflow is present</b>, and that finding hidden engines requires multi-wavelength follow-up.</p>
 <p class="keypapers">Papers: <a href="https://arxiv.org/abs/2408.14586">Srinivasaragavan et al. 2024</a> &middot; <a href="https://arxiv.org/abs/2210.09536">Corsi et al. 2023</a></p>
 </div>
 
 <div class="theme">
-<h3>Finding jets without gamma-rays</h3>
-<p>Wide-field optical surveys can find relativistic jets through their afterglows even without a gamma-ray trigger. I led the multi-wavelength study of AT 2023sva, one of the few orphan afterglows with a measured redshift. Light-curve modeling showed that its missing gamma-rays are best explained by a structured jet viewed slightly off-axis, demonstrating that <b>viewing angle and jet structure shape what we detect, and that optical surveys can uncover jets that gamma-ray observations miss.</b></p>
+<h2>Orphan afterglows</h2>
+<p>Wide-field optical surveys can find relativistic jets through their afterglows even without a gamma-ray trigger. I led the multi-wavelength study of AT 2023sva, one of the few orphan afterglows with a measured redshift. Its missing gamma-rays are best explained by a structured jet viewed slightly off-axis, showing that <b>viewing angle and jet structure shape what we detect, and that optical surveys can uncover jets that gamma-ray observations miss.</b> I am now preparing to find orphan afterglows and other fast optical transients, such as luminous fast blue optical transients, by combining the high cadence of LS4 with the depth of Rubin's LSST.</p>
+<figure><img class="figure" src="images/research/fig4.png" alt="Simulated off-axis afterglow light curve with ZTF and LSST">
+<figcaption>Simulated optical light curve of an orphan afterglow viewed off-axis (about 13&deg;) and its supernova at z = 0.34. Combining a high-cadence survey with LSST's depth enables discoveries that either survey alone could miss.</figcaption></figure>
 <p class="keypapers">Paper: <a href="https://arxiv.org/abs/2501.03337">AT 2023sva</a></p>
 </div>
 
 <div class="theme">
-<h3>The diverse origins of X-ray flash supernovae</h3>
-<p>Before the Einstein Probe and SVOM, only five XRF supernovae were known. I led multi-wavelength studies of two new ones and found evidence for distinct central engines: a black hole launching relativistic jets (EP250108a/SN 2025kg) and a magnetar powering winds and disk outflows (EP250827b/SN 2025wkm), both interacting with extended circumstellar material. I also contributed to the discovery of an XRF supernova powered by shock breakout. Together, these results suggest that <b>the diversity of XRF supernovae reflects both the explosion mechanism and the surrounding environment.</b></p>
+<h2>X-ray flash supernovae</h2>
+<p>X-ray flashes are explosions whose prompt emission peaks at soft X-ray energies. Before the Einstein Probe and SVOM, only five X-ray flash supernovae were known. I led multi-wavelength studies of two new ones and found evidence for distinct central engines: a black hole launching relativistic jets (EP250108a/SN 2025kg) and a magnetar powering winds and disk outflows (EP250827b/SN 2025wkm), both interacting with extended circumstellar material. I also contributed to the discovery of an X-ray flash supernova powered by shock breakout. Together, these results suggest that <b>the diversity of X-ray flash supernovae reflects both the explosion mechanism and the surrounding environment.</b> I continue to study new events as the Einstein Probe and SVOM find them, to test whether the jet&ndash;supernova decoupling seen in gamma-ray bursts extends to these softer, weaker explosions.</p>
 <figure><img class="figure" src="images/research/xrf_sne.png" alt="Spectra and light curves of X-ray flash supernovae">
-<figcaption>Spectroscopic and photometric diversity of XRF supernovae. <b>Left:</b> Spectra near maximum light. XRF080109/SN 2008D shows strong helium lines (a Type Ib supernova), while the others show the broad Fe II and Si II features of SNe Ic-BL. <b>Right:</b> Light curves of Einstein Probe XRF supernovae compared with GRB supernovae, optically discovered SNe Ic-BL, and SNe Ib/c. Unlike the relatively uniform GRB supernovae, XRF supernovae are diverse in both spectra and light curves.</figcaption></figure>
+<figcaption>Spectroscopic and photometric diversity of X-ray flash supernovae. <b>Left:</b> Spectra near maximum light. XRF080109/SN 2008D shows strong helium lines (a Type Ib supernova), while the others show the broad Fe II and Si II features of SNe Ic-BL. <b>Right:</b> Light curves of Einstein Probe X-ray flash supernovae compared with GRB supernovae, optically discovered SNe Ic-BL, and SNe Ib/c. Unlike the relatively uniform GRB supernovae, X-ray flash supernovae are diverse in both spectra and light curves.</figcaption></figure>
 <p class="keypapers">Papers: <a href="https://arxiv.org/abs/2504.17516">EP250108a/SN 2025kg</a> &middot; <a href="https://arxiv.org/abs/2512.10239">EP250827b/SN 2025wkm</a> &middot; <a href="https://doi.org/10.3847/2041-8213/ae8a4b">Rastinejad et al. 2026</a></p>
 </div>
 
