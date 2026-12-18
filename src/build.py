@@ -1,0 +1,368 @@
+#!/usr/bin/env python3
+"""Builds the site pages (one folder up) from the text below and src/citations.bib.
+Edit text here or the .bib, then run:  python3 src/build.py"""
+import re, html, pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+BIB = pathlib.Path(__file__).resolve().parent / "citations.bib"
+
+EMAIL = "gokul.srinivasaragavanq@northwestern.edu"
+ADS_LIB = "https://ui.adsabs.harvard.edu/public-libraries/ttsHfc6HT0mcB1DNo7kvWg"
+ORCID = "https://orcid.org/0000-0002-6428-2700"
+THESIS = "https://www.astro.umd.edu/sites/default/files/theses/people/2026_srinivasaragavan.pdf"
+
+NAV = [("index.html", "About"), ("research.html", "Research"), ("publications.html", "Publications"),
+       ("teaching.html", "Teaching &amp; Outreach"), ("files/Srinivasaragavan_CV.pdf", "CV")]
+
+
+def page(fname, title, body, desc):
+    act = ' class="active"'
+    nav = "".join(
+        f'<li><a href="{h}"{act if h == fname else ""}>{t}</a></li>' for h, t in NAV)
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content="{desc}">
+<meta name="author" content="Gokul P. Srinivasaragavan">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{desc}">
+<meta property="og:image" content="images/profile.jpg">
+<link rel="stylesheet" href="assets/css/fontawesome-all.min.css">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<nav class="nav"><div class="inner">
+<a class="brand" href="index.html">Gokul P. <b>Srinivasaragavan</b></a>
+<ul>{nav}</ul>
+</div></nav>
+<main>
+{body}
+</main>
+<footer><div class="inner">
+<span>&copy; 2026 Gokul P. Srinivasaragavan</span>
+<span><a href="mailto:{EMAIL}">{EMAIL}</a></span>
+</div></footer>
+</body>
+</html>
+"""
+
+# ------------------------------------------------------------------ bib parsing
+ACC = {r"\'a": "á", r"\'e": "é", r"\'i": "í", r"\'\i": "í", r"\'o": "ó", r"\'u": "ú", r"\'c": "ć",
+       r'\"a': "ä", r'\"e': "ë", r'\"o': "ö", r'\"u': "ü", r"\v{s}": "š", r"\v{z}": "ž", r"\v{c}": "č",
+       r"\L": "Ł", r"\o": "ø", r"\'E": "É"}
+
+
+def detex(s):
+    s = s.replace("\\textbf", "")
+    for k, v in sorted(ACC.items(), key=lambda kv: -len(kv[0])):
+        s = s.replace("{" + k + "}", v).replace(k, v)
+    s = s.replace("~", " ").replace("\\&", "&").replace("--", "–")
+    s = re.sub(r"[{}]", "", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def field(entry, name):
+    m = re.search(r"\b" + name + r"\s*=\s*", entry)
+    if not m:
+        return None
+    i = m.end()
+    if entry[i] == "{":
+        depth, j = 0, i
+        while True:
+            if entry[j] == "{":
+                depth += 1
+            elif entry[j] == "}":
+                depth -= 1
+                if depth == 0:
+                    return entry[i + 1:j]
+            j += 1
+    if entry[i] == '"':
+        j = entry.index('"', i + 1)
+        return entry[i + 1:j]
+    return re.match(r"[^,\n]+", entry[i:]).group(0).strip()
+
+
+JOURNAL = {r"\apj": "ApJ", r"\apjl": "ApJL", r"\apjs": "ApJS", r"\mnras": "MNRAS", r"\aap": "A&A",
+           r"\pasp": "PASP", r"\pasj": "PASJ", r"\nat": "Nature"}
+BADGE = {"Science Advances": "Sci. Adv.", "Frontiers in Astronomy and Space Sciences": "Front. A&SS",
+         "Research Notes of the American Astronomical Society": "RNAAS"}
+MON = {m: i for i, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
+
+
+def name_fmt(a):
+    a = detex(a)
+    if "," in a:
+        last, first = [x.strip() for x in a.split(",", 1)]
+        inits = " ".join(p[0] + "." for p in re.split(r"[\s.]+", first) if p and p[0].isalpha())
+        return f"{inits} {last}".strip(), last
+    return a, a.split()[-1]
+
+
+def parse_bib():
+    txt = BIB.read_text()
+    out = []
+    for e in re.split(r"\n@", "\n" + txt)[1:]:
+        kw = (field(e, "keywords") or "").strip()
+        if kw not in ("firstauthor", "significant", "additional"):
+            continue
+        raw = field(e, "author")
+        authors = [x.strip() for x in re.split(r"\s+and\s+", raw.replace("\n", " "))]
+        others = authors[-1].strip() == "others"
+        authors = [a for a in authors if a.strip() != "others"]
+        names = [name_fmt(a) for a in authors]
+        me = next((i for i, (_, l) in enumerate(names) if "Srinivasaragavan" in l), None)
+        j = detex(field(e, "journal") or "")
+        jr = field(e, "journal") or ""
+        jname = JOURNAL.get(jr.strip(), j)
+        out.append(dict(
+            kw=kw, title=detex(field(e, "title")), names=names, me=me, others=others, n=len(names),
+            journal=jname, badge=BADGE.get(jname, jname), year=int(field(e, "year")),
+            month=MON.get((field(e, "month") or "jan")[:3].lower(), 1), volume=field(e, "volume"),
+            pages=field(e, "pages"), doi=field(e, "doi"), eprint=field(e, "eprint"), ads=field(e, "adsurl")))
+    out.sort(key=lambda d: (d["year"], d["month"]), reverse=True)
+    return out
+
+
+def authors_html(p):
+    names, me = p["names"], p["me"]
+    fmt = lambda i: "<b>G. P. Srinivasaragavan</b>" if i == me else html.escape(names[i][0])
+    if len(names) <= 6 and not p["others"]:
+        return ", ".join(fmt(i) for i in range(len(names)))
+    shown = list(range(min(3, len(names))))
+    s = ", ".join(fmt(i) for i in shown)
+    if me is not None and me not in shown:
+        s += f", …, {fmt(me)}"
+    return s + ", et al."
+
+
+NOTES = {  # one-line context under selected papers
+    "EP250827b": "Evidence for a magnetar central engine powering sub-relativistic winds and disk outflows, interacting with extended circumstellar material.",
+    "EP250108a": "Evidence for a black hole launching relativistic jets in an Einstein Probe X-ray flash, interacting with extended circumstellar material.",
+    "AT 2023sva": "A luminous orphan afterglow whose missing gamma-rays are explained by a structured jet viewed slightly off-axis.",
+    "Optical and Radio Analysis": "The largest systematically classified sample of broad-lined Type Ic supernovae to date.",
+    "SN 2023pel": "An ordinary supernova from one of the most energetic gamma-ray bursts.",
+    "GRB 221009A": "A sensitive search for the supernova from the brightest gamma-ray burst ever detected.",
+}
+
+
+def pub_li(p, notes=True):
+    venue = p["journal"]
+    if p["volume"]:
+        venue += f" {p['volume']}"
+    if p["pages"]:
+        venue += ", " + re.sub(r"(?<=\d)-+(?=\d)", "–", p['pages'])
+    venue += f" ({p['year']})"
+    links = []
+    if p["eprint"]:
+        links.append(f'<a href="https://arxiv.org/abs/{p["eprint"]}">arXiv</a>')
+    if p["doi"]:
+        links.append(f'<a href="https://doi.org/{p["doi"]}">DOI</a>')
+    if p["ads"]:
+        links.append(f'<a href="{p["ads"]}">ADS</a>')
+    note = ""
+    if notes:
+        for k, v in NOTES.items():
+            if k in p["title"]:
+                note = f'<span class="note">{v}</span>'
+                break
+    hi = " hi" if p["journal"] in ("Nature", "Science Advances") else ""
+    return (f'<li><span class="badge{hi}">{html.escape(p["badge"])}</span><div class="pub">'
+            f'<span class="title">{html.escape(p["title"])}</span>'
+            f'<span class="authors">{authors_html(p)}</span>'
+            f'<span class="venue">{html.escape(venue)}</span>{note}'
+            f'<span class="plinks">{"".join(links)}</span></div></li>')
+
+
+pubs = parse_bib()
+first = [p for p in pubs if p["kw"] == "firstauthor"]
+sig = [p for p in pubs if p["kw"] == "significant"]
+add = [p for p in pubs if p["kw"] == "additional"]
+assert len(first) == 8 and len(pubs) == 29, (len(first), len(pubs))
+
+# ------------------------------------------------------------------ pages
+links_row = f"""<div class="links">
+<a href="files/Srinivasaragavan_CV.pdf"><i class="fas fa-file-pdf"></i>CV</a>
+<a href="mailto:{EMAIL}"><i class="fas fa-envelope"></i>Email</a>
+<a href="{ADS_LIB}"><i class="fas fa-book"></i>NASA ADS</a>
+<a href="{ORCID}"><i class="fab fa-orcid"></i>ORCID</a>
+</div>"""
+
+NEWS = [
+    ("Oct 2026", "Started as a <b>CIERA Postdoctoral Fellow</b> at Northwestern University."),
+    ("Oct 2026", "Served as a review panelist for NASA ROSES."),
+    ("Aug 2026", 'Published <a href="https://arxiv.org/abs/2512.10239">EP250827b/SN 2025wkm</a> in ApJL: an X-ray flash supernova powered by a central engine and circumstellar interaction.'),
+    ("Jul 2026", "Talk on X-ray flash supernovae at the <i>Extragalactic Transients Universe</i> conference in Marseille, France."),
+    ("Apr 2026", f'Completed my Ph.D. at the University of Maryland: <a href="{THESIS}"><i>The Diversity of Massive Stellar Death and Relativistic Jets</i></a>.'),
+    ("2026", "Awarded a <i>Swift</i> Cycle 22 Guest Investigator program ($40,000) and PI time on MMT and Gemini to follow up Einstein Probe X-ray flashes."),
+    ("Aug 2025", 'Published <a href="https://arxiv.org/abs/2504.17516">EP250108a/SN 2025kg</a> in ApJL: a jet-driven stellar explosion interacting with circumstellar material.'),
+    ("May 2025", "Received the <b>Price Prize</b> from Ohio State's Center for Cosmology and AstroParticle Physics."),
+    ("Mar 2025", 'Published <a href="https://arxiv.org/abs/2501.03337">AT 2023sva</a>, a luminous orphan afterglow with a structured jet, in MNRAS.'),
+]
+news_html = "\n".join(f'<tr><td class="date">{d}</td><td>{t}</td></tr>' for d, t in NEWS)
+
+index_body = f"""
+<div class="profile">
+<img src="images/profile.jpg" alt="Gokul Srinivasaragavan giving a talk">
+<div class="meta">CIERA, Northwestern University<br>Evanston, IL</div>
+</div>
+<h1>Gokul P. <b>Srinivasaragavan</b></h1>
+<p class="subtitle">CIERA Postdoctoral Fellow &middot; Northwestern University</p>
+{links_row}
+<p class="lead">I study <b>engine-driven stellar explosions</b>: the rare deaths of massive stars in which the collapsing core forms a black hole or neutron star "central engine" that launches outflows ranging from sub-relativistic speeds to nearly the speed of light. These events include long gamma-ray bursts and their supernovae, X-ray flashes, broad-lined Type Ic supernovae, orphan afterglows, and luminous fast blue optical transients.</p>
+<p>Using coordinated observations from the radio to gamma-rays, I ask how the central engine, the core-collapse process, and the surrounding circumstellar environment together shape the outcome of massive stellar death. New facilities are finding these explosions in unprecedented numbers: the Einstein Probe and SVOM at high energies, and the Zwicky Transient Facility, LS4, Rubin's LSST, and the <i>Roman Space Telescope</i> in the optical and infrared. I lead observing programs on Gemini, MMT, the VLA, <i>Swift</i>, and the Lowell Discovery Telescope to catch them. <a href="research.html">More about my research &rarr;</a></p>
+<p>I received my Ph.D. in Astronomy from the University of Maryland in 2026, advised by <a href="https://asd.gsfc.nasa.gov/Brad.Cenko/Brad_Cenkos_NASA_HomePage/Home.html">Dr. Brad Cenko</a> at NASA Goddard, and my B.S. in Astrophysics from Caltech in 2021, where I worked with <a href="https://sites.astro.caltech.edu/~mansi/">Prof. Mansi Kasliwal</a> (<a href="files/Senior_Thesis.pdf">senior thesis</a>). In 2025 I received the Price Prize from Ohio State's Center for Cosmology and AstroParticle Physics.</p>
+<p>Away from research, you will probably find me on a basketball court. I <a href="https://gocaltech.com/news/2020/11/17/11_17_2020_717.aspx">played at Caltech</a> and returned as an assistant coach for the men's team during the 2025&ndash;26 season.</p>
+<div class="clear"></div>
+
+<div class="stats">
+<div class="stat"><span class="n">29</span><span class="l">publications</span></div>
+<div class="stat"><span class="n">8</span><span class="l">first-author papers</span></div>
+<div class="stat"><span class="n">800+</span><span class="l">citations</span></div>
+<div class="stat"><span class="n">12</span><span class="l">PI observing programs</span></div>
+</div>
+
+<h2>News</h2>
+<table class="news">
+{news_html}
+</table>
+
+<h2>Selected publications</h2>
+<ol class="pubs">
+{"".join(pub_li(p) for p in first[:4])}
+</ol>
+<p class="small"><a href="publications.html">All publications &rarr;</a></p>
+
+<h2>Contact</h2>
+<p>I am happy to hear from you about talks, collaborations, or student projects. Email me at <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
+"""
+
+research_body = f"""
+<h1>Research</h1>
+<p class="subtitle">How do central engines, the core-collapse process, and circumstellar environments shape the deaths of massive stars?</p>
+<p class="lead">In a small fraction of massive stars, core collapse forms a black hole or neutron star central engine that launches sub-relativistic to relativistic outflows alongside the supernova. These engine-driven explosions connect stellar evolution, core collapse, compact-object formation, relativistic jets, and the interaction of outflows with circumstellar material within a single event. They test gravity, dense matter, accretion, and particle acceleration in conditions impossible to recreate on Earth, and are prospective sources of high-energy neutrinos and, for the nearest events, gravitational waves. My group follows explosions discovered both by high-energy missions and by wide-field optical surveys.</p>
+
+<div class="theme">
+<h2>Long gamma-ray bursts and their supernovae</h2>
+<p>In the collapsar model, the accretion disk around a newborn black hole powers both the relativistic jet and the wind that unbinds the star, so more powerful engines should produce more energetic bursts <i>and</i> more luminous supernovae. My work on the extremely energetic GRB 221009A and GRB 230812B found the opposite: their supernovae were ordinary. This suggests that the mechanisms powering the jet and the bulk explosion are at least partially decoupled. I am testing this with a larger sample spanning the full range of burst energies, using the Einstein Probe, SVOM, and ZTF and LS4 searches to find counterparts in the post-<i>Swift</i> era, and proposing <i>Roman</i> observations to reach supernovae at z &gt; 2.</p>
+<figure><img class="figure" src="images/research/fig1.png" alt="Nickel mass versus gamma-ray energy for GRB supernovae, and simulated Roman light curves">
+<figcaption><b>Left:</b> Nickel mass of GRB supernovae versus the gamma-ray energy of their bursts. The most energetic bursts do not have the most luminous supernovae; my events are in maroon. <b>Right:</b> Simulated GRB supernovae at z = 2&ndash;4 in <i>Roman</i>'s F184 filter.</figcaption></figure>
+<p class="keypapers">Key papers: <a href="https://arxiv.org/abs/2303.12849">GRB 221009A</a> &middot; <a href="https://arxiv.org/abs/2310.14397">GRB 230812B/SN 2023pel</a></p>
+</div>
+
+<div class="theme">
+<h2>X-ray flashes in the Einstein Probe era</h2>
+<p>X-ray flashes are explosions whose prompt emission peaks at softer energies than classical gamma-ray bursts. The Einstein Probe and SVOM are now finding them systematically, and their supernovae turn out to be remarkably diverse. I led studies of two X-ray flash supernovae that point to distinct central engines: a black hole launching relativistic jets (EP250108a/SN 2025kg) and a magnetar powering slower winds and disk outflows (EP250827b/SN 2025wkm), both interacting with extended circumstellar material. I also helped discover an X-ray flash supernova powered by shock breakout. X-ray flashes are not simply softer gamma-ray bursts: they arise through several formation channels. I lead searches for weak gamma-ray emission from Einstein Probe transients and for ZTF counterparts to sub-threshold events, which have already found a new X-ray flash supernova.</p>
+<figure class="fig-tall"><img class="figure" src="images/research/fig2.png" alt="Optical light curves of X-ray flash supernovae">
+<figcaption>Optical light curves of X-ray flash supernovae placed at z = 0.25. Broad-lined Type Ic events (blue) contrast with a much fainter Type Ib event (maroon), pointing to different formation channels.</figcaption></figure>
+<p class="keypapers">Key papers: <a href="https://arxiv.org/abs/2504.17516">EP250108a/SN 2025kg</a> &middot; <a href="https://arxiv.org/abs/2512.10239">EP250827b/SN 2025wkm</a> &middot; <a href="https://doi.org/10.3847/2041-8213/ae8a4b">Rastinejad et al. 2026</a></p>
+</div>
+
+<div class="theme">
+<h2>Broad-lined Type Ic supernovae and hidden engines</h2>
+<p>Nearly all GRB supernovae are broad-lined Type Ic supernovae (SNe Ic-BL), yet SNe Ic-BL occur far more often than gamma-ray bursts, a gap that viewing-angle effects alone cannot explain. Why do only some launch relativistic outflows? I compiled the largest systematically classified sample of ZTF SNe Ic-BL and showed that optical properties alone cannot reveal a relativistic outflow. Radio observations, which probe the fastest ejecta, are needed. With Alessandra Corsi's group, I am combining the complete ZTF sample with radio follow-up and real-time discovery of nearby events to measure how often these explosions harbor active engines.</p>
+<figure class="fig-narrow"><img class="figure" src="images/research/fig3.png" alt="Predicted radio light curves for different outflow scenarios">
+<figcaption>Predicted radio light curves of SNe Ic-BL for on-axis and off-axis relativistic jets, cocoon emission from choked jets, and ejecta&ndash;circumstellar interaction. Three VLA epochs can tell them apart. Adapted from a radio proposal led by A. Corsi.</figcaption></figure>
+<p class="keypapers">Key papers: <a href="https://arxiv.org/abs/2408.14586">Srinivasaragavan et al. 2024</a> &middot; <a href="https://arxiv.org/abs/2210.09536">Corsi et al. 2023</a> &middot; <a href="https://arxiv.org/abs/2512.08822">O'Dwyer et al. 2026</a></p>
+</div>
+
+<div class="theme">
+<h2>Orphan afterglows and luminous fast blue optical transients</h2>
+<p>Because relativistic emission is strongly beamed, most observers miss the gamma-rays entirely. They can still see an optical "orphan" afterglow as the jet slows, while some engines may launch baryon-loaded "dirty fireballs" that never produce gamma-rays at all. Luminous fast blue optical transients (LFBOTs) are another puzzle, with explanations ranging from engine-driven outflows to tidal disruptions by intermediate-mass black holes. Only a handful of each are known. I showed that the luminous orphan afterglow AT 2023sva is best explained by a structured jet viewed slightly off-axis, and contributed to studies showing that some LFBOTs are powered by central engines. I am building joint ZTF&ndash;LSST and LS4&ndash;LSST pipelines that combine high-cadence surveys with LSST's depth.</p>
+<figure><img class="figure" src="images/research/fig4.png" alt="Simulated off-axis afterglow light curve with ZTF and LSST">
+<figcaption>Simulated optical light curve of an off-axis GRB afterglow (solid) and its supernova (dash-dot) as seen by ZTF and LSST. Combining ZTF/LS4 cadence with LSST depth will boost discovery rates.</figcaption></figure>
+<p class="keypapers">Key papers: <a href="https://arxiv.org/abs/2501.03337">AT 2023sva</a> &middot; <a href="https://doi.org/10.3847/1538-4357/ae83b2">Sevilla et al. 2026</a> &middot; <a href="https://doi.org/10.1093/mnras/stag678">Perley et al. 2026</a></p>
+</div>
+
+<h2>Observing programs</h2>
+<p>I have led 12 competitive programs as PI (more than 115 hours) on Gemini, MMT, the VLA, <i>Swift</i>, and the Lowell Discovery Telescope, plus more than 20 accepted <i>Swift</i> target-of-opportunity requests. I am also a co-investigator on programs with <i>HST</i>, <i>Chandra</i>, <i>XMM-Newton</i>, Keck, the VLA, and uGMRT. Full details are in my <a href="files/Srinivasaragavan_CV.pdf">CV</a>.</p>
+"""
+
+TALKS = [
+    ("Oct 2025", "Stanford KIPAC Seminar, Stanford University"),
+    ("Oct 2025", "Price Prize Seminar, The Ohio State University"),
+    ("Apr 2025", "Carnegie Lunch Seminar, Carnegie Observatories"),
+    ("Mar 2025", "THEA Seminar, Columbia University"),
+    ("Feb 2025", "Time-Domain Astronomy Meeting and ITC Luncheon, Harvard University"),
+    ("Nov 2024", "IPAC Seminar, Caltech"),
+    ("Oct 2024", "CGCA Seminar, University of Wisconsin–Milwaukee"),
+    ("Oct 2024", "Time-Domain Astronomy Meeting, University of Virginia"),
+    ("Nov 2023", "Monday Afternoon Talk, MIT"),
+]
+CONTRIB = [
+    ("Jul 2026", "Extragalactic Transients Universe Conference, Marseille, France"),
+    ("Mar 2025", "Celebrating 20 Years of <i>Swift</i> Discoveries, Florence, Italy"),
+    ("Aug 2024", "Rise Time Conference, Purdue University"),
+    ("Aug 2023", "GRB 50 Conference, Warrenton, VA"),
+]
+
+pubs_body = f"""
+<h1>Publications</h1>
+<p class="subtitle">29 refereed papers, 8 as first author &middot; more than 800 citations &middot; <a href="{ADS_LIB}">full list on NASA ADS</a></p>
+
+<h2>First author</h2>
+<ol class="pubs">{"".join(pub_li(p) for p in first)}</ol>
+
+<h2>Significant contribution</h2>
+<ol class="pubs">{"".join(pub_li(p, notes=False) for p in sig)}</ol>
+
+<h2>Co-author</h2>
+<ol class="pubs">{"".join(pub_li(p, notes=False) for p in add)}</ol>
+
+<h2>Selected talks</h2>
+<h3>Invited seminars</h3>
+<table class="news">{"".join(f'<tr><td class="date">{d}</td><td>{t}</td></tr>' for d, t in TALKS)}</table>
+<h3>Conference talks</h3>
+<table class="news">{"".join(f'<tr><td class="date">{d}</td><td>{t}</td></tr>' for d, t in CONTRIB)}</table>
+"""
+
+teach_body = """
+<h1>Teaching, Mentoring &amp; Outreach</h1>
+<p class="subtitle">Students thrive when they feel valued, supported, and comfortable asking questions and making mistakes.</p>
+
+<h2>Teaching</h2>
+<p>As a teaching assistant for Introduction to Astronomy at the University of Maryland, I led weekly discussion sections for non-majors. I collected anonymous weekly feedback on which topics students found hardest, reviewed those topics before collaborative problem sets, and wrote extra practice exams when students asked for them. All 15 respondents in end-of-semester evaluations agreed or strongly agreed that I was an effective teacher. One wrote:</p>
+<blockquote>&ldquo;&hellip;asked for things we were struggling with and went over those topics specifically in discussion really helped clarify my knowledge.&rdquo;</blockquote>
+<p>In my courses, I focus on physical intuition that students carry into later courses and careers. I post detailed notes before lectures so students can focus on understanding rather than transcribing, use think-pair-share and in-class polling, and replace "Are there any questions?" with "Was my explanation of this concept clear?" so that confusion becomes a normal part of learning. I have also designed and taught a ten-lecture course on supernova physics for a research student and a six-week astronomy and Python course for a high school student.</p>
+
+<h2>Research mentoring</h2>
+<ul class="clean">
+<li><span class="date-r">2026&ndash;present</span><b>Maia Williams</b> and <b>Piramon Kumnurdmanee</b>, Ph.D. students at Northwestern. I co-mentor their research alongside their faculty advisors.</li>
+<li><span class="date-r">2024&ndash;present</span><b>Muhammad Mousa</b>, now an M.S. student at Cal State LA. I was his primary research mentor through the NASA Goddard CRESST summer internship and co-advised his UVA senior thesis on a broad-lined Type Ic supernova with Prof. Maryam Modjaz. The project is now being prepared for first-author publication.</li>
+<li><span class="date-r">2020&ndash;2023</span><b>Rodney Speights</b>, now an M.S. student at San Diego State. I mentored him from high school through college admissions and REU applications, and taught him astronomy and Python.</li>
+<li><span class="date-r">2026&ndash;present</span>Mentor in the <b>AMP-UP</b> program, which pairs prize postdoctoral fellows with Ph.D. students applying for postdocs.</li>
+</ul>
+<p>Time-domain astronomy spans observation, theory, data analysis, and machine learning, so it offers projects for every interest. Students heading to industry build transferable skills in machine learning, statistics, and data science, while those bound for graduate school lead analyses that can become first-author papers. <b>If you are a student interested in working with me, please get in touch.</b></p>
+
+<h2>Programs and outreach</h2>
+<div class="card"><img src="images/UMDAstr.png" alt="UMD Astronomy logo"><div>
+<h3>UMD Astronomy Undergraduate Mentoring Program</h3>
+<p>I created the University of Maryland Astronomy Department's first mentoring program pairing senior undergraduates with graduate student mentors, and led it from 2022 to 2025. It has served dozens of students and is now a permanent part of the department. I also served on the department's EDI committee.</p></div></div>
+<div class="card"><img src="images/cosmic-pathfinders-sm.png" alt="NASA Cosmic Pathfinders logo"><div>
+<h3>NASA Cosmic Pathfinders</h3>
+<p>As one of the program's first four student leaders (2023&ndash;2025), I launched an early-career speaker series in which students present their research to NASA scientists. The program connects undergraduate and graduate students with NASA Astrophysics and its Cosmic Origins and Physics of the Cosmos program offices.</p></div></div>
+<div class="card"><img src="images/CosmosCrusaders.jpeg" alt="Cosmos Crusaders podcast logo"><div>
+<h3>Cosmos Crusaders podcast</h3>
+<p>I created and hosted a podcast featuring interviews with ten scientists from varied backgrounds and career stages, from graduate students to tenured faculty. It has reached thousands of listeners. <a href="https://www.youtube.com/@cosmoscrusaders6230/featured"><i class="fab fa-youtube"></i> Watch on YouTube</a></p></div></div>
+<p>I have also been an invited panelist at SACNAS and represented NASA Astrophysics at NSBP.</p>
+
+<h2>Service</h2>
+<ul class="clean">
+<li>Review panelist, NASA ROSES (2026)</li>
+<li>Referee for <i>The Astrophysical Journal</i>, <i>Astronomy &amp; Astrophysics</i>, and <i>Nature Astronomy</i></li>
+<li>Founder and chair, High Energy and Transients (HEAT) meeting, UMD Astronomy and Physics (2025)</li>
+</ul>
+"""
+
+DESC = "Gokul P. Srinivasaragavan, CIERA Postdoctoral Fellow at Northwestern University, studies engine-driven stellar explosions: gamma-ray bursts, X-ray flashes, and relativistic supernovae."
+pages = {
+    "index.html": ("Gokul P. Srinivasaragavan", index_body),
+    "research.html": ("Research | Gokul P. Srinivasaragavan", research_body),
+    "publications.html": ("Publications | Gokul P. Srinivasaragavan", pubs_body),
+    "teaching.html": ("Teaching, Mentoring & Outreach | Gokul P. Srinivasaragavan", teach_body),
+}
+for f, (t, b) in pages.items():
+    (ROOT / f).write_text(page(f, html.escape(t), b, DESC))
+print("built", list(pages), "pubs:", len(first), len(sig), len(add))
